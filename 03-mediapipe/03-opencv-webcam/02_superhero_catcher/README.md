@@ -2,92 +2,31 @@
 
 Activity 8 is a browser webcam game for one player per browser tab. Move a hand or your head horizontally to guide the yellow net under the falling masked heroes. Each catch earns **10 points**. Start with **3 lives**, lose **1 life per miss**, and move up a level every **10 catches**. Every **20 heroes caught in a row** add one life to your current total, even when you still have all three starting lives. With no misses, 20 catches give you four lives and 40 give you five. The streak starts again after each reward or miss. Losing the last life ends the game.
 
-## Windows desktop edition
+## Temporary sharing link (legacy)
 
-Send players the single file `dist\SuperheroCatcher.exe`. Double-click it and leave the small
-Superhero Catcher window open while playing. It opens the Gradio game in the default browser.
-**Open game** reopens the local address. Each launch owns a separate available loopback port.
-The first screen may take several seconds to appear while the executable extracts its runtime.
-The two tracking models and the interface are included. A local browser with webcam support
-and camera permission is required. No player setup, account or internet connection is required.
+`sharing.py` still supports `python app.py --share` for ad-hoc HTTPS access from a running PC
+or Colab session. It relies on Gradio's sharing service, whose certificate expired on
+28 November 2026, so it is not the submitted public link. The tunnel is temporary and depends
+on the local process staying alive. The Render service described below is the address to
+submit and share.
 
-Select **New Game**, allow the camera and hold one hand in view while it centres. For head
-control, choose **Camera settings & results → Control method → Head control**. After game
-over or **End Game**, open the same panel and select **Download results as JSON**. The browser
-uses its normal download location. Each tab has its own history. **Close game** in the small
-launcher window stops that instance and disconnects its tabs. Closing only a browser tab
-releases its camera and leaves the launcher running.
+## Public deployment on Render (Docker)
 
-In File Explorer, enter `%LOCALAPPDATA%\Superhero Catcher\results` for saved numerical
-results or `%LOCALAPPDATA%\Superhero Catcher\logs` for startup diagnostics.
-The desktop edition ignores the source server's public-host and sharing options.
+The submitted link is a **Free Render web service** built from this activity's `Dockerfile`.
+Render's native Python image does not contain `libGLESv2.so.2`, which MediaPipe 1.2.2 needs
+when a detector is created, so the Docker image installs the GLES/EGL system libraries,
+downloads both models during the build and keeps only the pinned headless OpenCV provider.
 
-### Rebuild in VS Code
+In Render, choose the **Docker** runtime, set **Root Directory** to
+`03-mediapipe/03-opencv-webcam/02_superhero_catcher`, set **Dockerfile Path** to `Dockerfile`,
+set **Docker Context** to `.`, leave Build Command and Start Command unset, and set
+**Health Check Path** to `/healthz`. Render supplies `PORT` and `RENDER_EXTERNAL_URL`;
+`app.py` binds to `0.0.0.0` and trusts only that HTTPS origin. Keep the account without a
+payment method so that overages suspend service rather than incurring charges.
 
-From a PowerShell terminal in this activity, use 64-bit Windows Python 3.13 (the build
-snapshot uses 3.13.15). The script installs pinned dependencies, checks the models, runs
-the unit tests, builds the windowed executable and inspects its archive.
-
-```powershell
-.\build_windows.ps1
-```
-
-The output is `dist\SuperheroCatcher.exe`. Installing build tools or fetching missing models
-on the developer's PC requires internet access. For a build using a local wheel directory,
-provide `-Wheelhouse C:\path\to\wheels` and place both verified models in `models` first.
-The build reads the repository's MIT licence. Its combined third-party notices are in the
-bundle at `third_party/NOTICES.txt` and in the build directory at
-`build/SuperheroCatcher/notices/NOTICES.txt`.
-
-### Verify a release
-
-The browser acceptance test uses Node.js, Playwright and Microsoft Edge on the build PC.
-From this folder, install the browser test library into an ignored directory and run the
-checks. The test starts the executable with an isolated browser profile and per-user data
-directory, tests numerical downloads for game over and manual end, then relaunches it.
-
-```powershell
-npm install --prefix .runtime/browser-test playwright
-$env:NODE_PATH = (Resolve-Path .runtime/browser-test/node_modules).Path
-.\.venv\Scripts\python.exe tests/windows_acceptance.py
-```
-
-The browser test uses a sample portrait. Physical camera permission, hand and head movement,
-comfort and audible playback require a live check. Run **New Game** with each control on the
-recipient's Windows version when extending platform coverage.
-
-## Temporary public link from your PC
-
-From this activity's VS Code terminal, run:
-
-```powershell
-.\.venv\Scripts\python.exe app.py --share
-```
-
-Copy the HTTPS address printed after `Public game URL`. Wait for `Application startup complete` before opening it. Share that address with players. They open it in a modern browser, select **New Game** and allow their own camera. They can use a different network and need no Python installation or account. On a phone, open the address in Chrome or Safari if a messaging application's embedded browser cannot use the camera.
-
-Keep this PC awake, connected to the internet, and the Python process running. Press **Ctrl+C** in the terminal to close the server and its sharing tunnel. Closing the terminal, stopping Python, losing internet access or shutting down the PC makes the link unavailable. Restart with the same command and copy the new address. Gradio describes share links as free and temporary, lasting up to one week on a best-effort basis. Service availability can end a session earlier. See [Gradio's sharing guide](https://gradio.app/guides/sharing-your-app).
-
-`app.py` reserves a loopback port and starts the existing FastAPI application. `sharing.py` uses Gradio's own FRP tunnel, the mechanism used by `launch(share=True)`, to expose that entire server, including `/play` and audio. The generated HTTPS origin is passed through the existing host and origin checks. The browser already selects WSS on HTTPS pages. This adapter uses internal Gradio APIs verified with the pinned **6.32.0**, so recheck it before upgrading Gradio. The first run downloads Gradio's tunnel executable and its certificate into the ignored `.runtime/sharing/` directory.
-
-If the port is busy, close the other game server with Ctrl+C or choose a different port for this terminal:
-
-```powershell
-$env:PORT = '7861'
-.\.venv\Scripts\python.exe app.py --share
-```
-
-If creating the link fails, check the displayed error, internet connection and whether your firewall or security software permits Python and Gradio's FRP executable. Gradio's API, download server and tunnel server must be reachable. A Windows `WinError 5` while starting the FRP helper means Windows denied execution. Check Windows Security's protection history or your organisation's application policy for `.runtime/sharing/frpc_windows_amd64_v0.3`, and retry from your own VS Code terminal where execution is permitted. The launcher closes any tunnel it started after a failed launch. No router port forwarding is needed. Running `app.py` without `--share` continues to use the existing local startup configuration.
-
-For access-denied errors, open **Windows Security > Virus & threat protection > Protection history** and expand the entry at the time of the failed launch. Look for `frpc` or the activity directory and identify the detection or blocking reason. If no matching entry appears, check your other security software and application-control policy. The helper in this workspace matches the SHA-256 checksum shipped with Gradio 6.32.0, but its process creation is denied and the security event logs are inaccessible to the development session. The specific blocking component remains unconfirmed. See [Microsoft's Protection History instructions](https://support.microsoft.com/en-us/windows/security/windows-security/protection-history-in-the-windows-security-app).
-
-Anyone with the link can play, and they can forward it. There is no login. Each visitor uses their own webcam, whose frames pass through Gradio's relay to MediaPipe on your PC. Frames are processed in memory. Only numerical results are written, in separate temporary directories removed when each public session disconnects. Players should download their JSON before closing the tab. Existing local result files and source files remain behind the application's blocked file routes.
-
-The existing limit is **two connected game tabs**, including idle tabs. A third connection is refused until one closes. Your PC and internet connection handle the tracking work for all visitors. High latency or insufficient resources can reduce responsiveness and cause the existing tracking pauses. Physical cameras and gameplay from another network still require a live check. Sharing routes, exact origins, cleanup and session isolation are covered by automated checks.
-
-## Existing Render deployment preparation
-
-A public browser link is prepared for a **Free Render web service** using the existing FastAPI and Gradio application. Use this activity as the Render root, choose Python 3.13, build with `pip install -r requirements.txt && python setup_models.py`, and start with `python app.py`. Render supplies its HTTPS origin and port automatically; the browser uses WSS for `/play`. Keep the Render account without a payment method to avoid automatic overage charges. A working public URL and real-camera performance still require a live deployment and testing. See [the deployment guide](DEPLOYMENT.md) for the precise account steps, privacy behaviour, limits, checks, updates and removal.
+The Free instance sleeps after about 15 minutes without traffic and can take around a minute
+to wake; the URL stays the same. See [the deployment guide](DEPLOYMENT.md) for the precise
+dashboard steps, privacy behaviour, limits, checks, updates and removal.
 
 ## Run in VS Code on Windows
 

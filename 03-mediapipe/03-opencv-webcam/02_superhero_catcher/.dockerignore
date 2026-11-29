@@ -1,0 +1,32 @@
+# Version control and local working documents
+.git
+.gitignore
+PROJECT_PLAN.md
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+
+# Generated or downloaded assets, recreated by setup_models.py
+models/
+results/
+.runtime/
+.gradio/
+.env
+.env.*
+
+# Windows executable packaging leftovers, not part of the source deliverable
+build/
+dist/
+*.spec
+build_windows.ps1
+packaging_rules.py
+requirements-windows-build.txt
+desktop.py
+tests/windows_*.py
+tests/windows_browser.cjs
+tests/synthetic-palm.jpg
+
+# Local archives and reports
+superhero_catcher_colab.zip

@@ -1,4 +1,4 @@
-# Local Windows / Python 3.13 configuration. Install only this cv2 provider.
+# Pinned dependencies for Python 3.13. Install only one OpenCV provider per platform.
 gradio==6.32.0
 mediapipe==1.2.2
 opencv-contrib-python==5.0.0.93; sys_platform == "win32"

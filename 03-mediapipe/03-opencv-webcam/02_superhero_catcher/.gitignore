@@ -1,13 +1,19 @@
-# Keep the local planning record out of version control.
-/PROJECT_PLAN.md
+# Local Python environments and caches
 /.venv/
+__pycache__/
+*.py[cod]
+
+# Generated data and downloaded models
 /models/
 /results/
-__pycache__/
+
+# Local runtime and private configuration
 /.runtime/
 /.gradio/
 /.env
 /.env.*
+
+# Windows executable packaging leftovers, excluded from source control
 /build/
 /dist/
 *.spec
@@ -18,4 +24,7 @@ __pycache__/
 /tests/windows_*.py
 /tests/windows_browser.cjs
 /tests/synthetic-palm.jpg
+
+# Local working documents and archives
+/PROJECT_PLAN.md
 /superhero_catcher_colab.zip
