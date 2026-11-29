@@ -1,4 +1,5 @@
 """One MediaPipe adapter per browser connection. No captured image is written to disk."""
+import sys
 from pathlib import Path
 
 import cv2
@@ -32,7 +33,9 @@ class Tracker:
     def __init__(self, method: str, models: Path = ROOT / "models") -> None:
         model = models / MODEL_NAMES[method]
         if not model.is_file():
-            raise FileNotFoundError(f"Missing {model.name}. Run python setup_models.py.")
+            remedy = ("Obtain a fresh copy of the game." if getattr(sys, "frozen", False)
+                      else "Run python setup_models.py.")
+            raise FileNotFoundError(f"Missing {model.name}. {remedy}")
         base = python.BaseOptions(model_asset_path=str(model))
         self.method = method
         self.last_ms = -1

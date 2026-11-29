@@ -1,7 +1,17 @@
 """Approved rules first. Geometry, speed and tracking thresholds are provisional."""
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+
+
+def user_directory() -> Path:
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    return base / "Superhero Catcher"
+
 STARTING_LIVES = 3
 POINTS_PER_CATCH = 10
 CATCHES_PER_LEVEL = 10

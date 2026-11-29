@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pandas as pd
 
-from config import ROOT
+from config import user_directory
 from game import Game
 
 COLUMNS = ("game", "start_mode", "end_mode", "mode_changes", "score", "level",
@@ -16,7 +16,9 @@ END_CODES = {"game_over": 1, "end": 2, "restart": 3}
 
 
 class Results:
-    def __init__(self, directory: Path = ROOT / "results") -> None:
+    def __init__(self, directory: Path | None = None) -> None:
+        if directory is None:
+            directory = user_directory() / "results"
         self.table = pd.DataFrame(columns=COLUMNS)
         self.path = directory / f"session-{uuid4().hex}.json"
 

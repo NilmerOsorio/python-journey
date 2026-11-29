@@ -8,3 +8,14 @@ __pycache__/
 /.gradio/
 /.env
 /.env.*
+/build/
+/dist/
+*.spec
+/build_windows.ps1
+/packaging_rules.py
+/requirements-windows-build.txt
+/desktop.py
+/tests/windows_*.py
+/tests/windows_browser.cjs
+/tests/synthetic-palm.jpg
+/superhero_catcher_colab.zip

@@ -5,14 +5,14 @@ from pathlib import Path
 from typing import Any
 
 from config import (CATCHES_PER_EXTRA_LIFE, HAND_LOSS_GRACE, HEIGHT, HERO_RADIUS, MAX_FRAME_GAP,
-                    NET_HALF_WIDTH, NET_Y, ROOT, STARTING_LIVES, WIDTH)
+                    NET_HALF_WIDTH, NET_Y, STARTING_LIVES, WIDTH)
 from controller import Controller
 from game import Game
 from metrics import Results
 
 
 class Session:
-    def __init__(self, directory: Path = ROOT / "results") -> None:
+    def __init__(self, directory: Path | None = None) -> None:
         self.results = Results(directory)
         self.controller = Controller()
         self.method = self.start_method = "hand"
@@ -112,7 +112,7 @@ class Session:
             self.results.save()
             self.save_error = ""
         except OSError:
-            self.save_error = "Could not save to results/. Download this tab's JSON before closing."
+            self.save_error = "Could not save the results file. Download this tab's JSON before closing."
 
     def actions(self) -> list[str]:
         allowed = []
