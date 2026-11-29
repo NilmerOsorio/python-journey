@@ -1,0 +1,35 @@
+<main class="catcher">
+  <div class="mast"><h1>Superhero <em>Catcher</em></h1><span class="mode" data-id="mode">Hand control</span></div>
+  <section class="cabinet" aria-label="Game arena">
+    <div class="hud">
+      <div><span>Score</span><strong data-id="score">0000</strong></div>
+      <div><span>Level</span><strong data-id="level">01</strong></div>
+      <div title="Catch 20 heroes in a row to earn an extra life"><span>Streak</span><strong data-id="streak">0/20</strong></div>
+      <div><span>Lives</span><strong data-id="lives">3</strong></div>
+    </div>
+    <div class="arena">
+      <canvas data-id="arena" width="800" height="460" aria-label="Falling superheroes above a city skyline and a yellow catching net"></canvas>
+      <div class="end-banner" data-id="gameOver" hidden>Game over</div>
+      <div class="life-reward" role="status" data-id="lifeReward"></div>
+    </div>
+  </section>
+  <p data-id="status" class="status" role="status">Connecting to the game…</p>
+  <p class="privacy-note">Camera frames travel to the game server for tracking. No images or video are saved. Download your numerical results before closing this tab.</p>
+  <p data-id="cameraStatus" class="camera-note" role="status"></p>
+  <div class="buttons">
+    <button data-action="new" disabled>New Game</button>
+    <button data-action="pause" disabled>Stop Camera</button>
+    <button data-action="resume" disabled>Resume</button>
+    <button data-action="end" disabled>End Game</button>
+  </div>
+  <details class="settings">
+    <summary>Camera settings &amp; results</summary>
+    <div class="settings-body">
+      <div><label>Control method <select data-id="method"><option value="hand">Hand control</option><option value="head">Head control</option></select></label>
+        <p data-id="results">Finish a game to see your results.</p>
+        <a data-id="export" href="#" hidden>Download results as JSON</a>
+      </div>
+      <video data-id="preview" autoplay playsinline muted aria-label="Mirrored camera preview"></video>
+    </div>
+  </details>
+</main>
