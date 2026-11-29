@@ -1,107 +1,117 @@
-# Public deployment: Render Free (Docker)
+# 🚀 Public deployment: Render Free
 
-The submitted game is served by a Free Render web service built from the `Dockerfile` in this
-activity. The FastAPI app serves Gradio at `/`, audio at `/assets/audio/` and the browser's
-binary camera transport at `/play`. Render's HTTPS proxy upgrades the browser connection to
-WSS on the same public port. No paid hardware or persistent storage is required. Keep **no
-payment method** on the Render account so that overages suspend service and builds instead of
-incurring charges.
+This guide explains how to put Superhero Catcher online with an address that still works days later. The source code is already in GitHub; Render builds it into a running website. The game page, sounds and live camera connection all come from that one address.
 
-## Why Docker is required
+You do not need to know how the internals work, but the settings below must be entered exactly.
 
-MediaPipe 1.2.2 needs `libGLESv2.so.2` when a Hand Landmarker or Face Detector is created.
-Render's native Python image does not provide that shared library, which produces
-`Tracker unavailable. libGLESv2.so.2: cannot open shared object file` when a player selects
-**New Game**. Operating-system packages cannot be installed in Render's native runtime, so
-the service uses the Docker runtime. The Dockerfile:
+| Goal | Choice |
+|---|---|
+| Website host | Free Render web service |
+| Build recipe | `Dockerfile` in this folder |
+| Public address | `https://<your-service>.onrender.com` |
+| Cost | Free plan, no card needed |
+| Availability | Sleeps when idle, then wakes at the same address |
 
-- installs `libegl1`, `libgles2`, `libgl1`, `libglib2.0-0` and `libgomp1`;
-- installs the pinned Python dependencies from `requirements.txt`;
-- removes the GUI OpenCV wheel requested by MediaPipe and reinstalls
-  `opencv-contrib-python-headless==5.0.0.93`, leaving only one `cv2` provider;
-- downloads both models with `setup_models.py` during the image build;
-- runs `python app.py` on the port supplied by Render.
+## 🧰 Why Docker is needed
 
-## Before creating the service
+When a player presses **New Game**, the tracker needs a small graphics library from the server's operating system. Render's ordinary Python environment does not include it, so the page loads but tracking fails with:
 
-1. Publish only this activity in the existing GitHub repository. The tracked source,
-   `Dockerfile`, `.dockerignore`, `ui/` and `assets/audio/` must be included. Keep
-   `PROJECT_PLAN.md`, `.venv/`, `models/`, `results/`, private environment files and any
-   Windows packaging leftovers excluded. No camera imagery belongs in the repository.
-2. Sign in to [Render](https://dashboard.render.com/) and connect the GitHub repository.
-   Do not add a payment method. Choose **New > Web Service**, **Free** instance, and the
-   intended branch.
-3. Set **Root Directory** to
-   `03-mediapipe/03-opencv-webcam/02_superhero_catcher` (forward slashes).
-4. Set **Runtime** to **Docker**, **Dockerfile Path** to `Dockerfile`, and **Docker Context**
-   to `.`. Leave **Build Command** and **Start Command** unset; the Dockerfile supplies both.
-5. Set **Health Check Path** to `/healthz`. Render supplies `PORT` and
-   `RENDER_EXTERNAL_URL`. The app binds to `0.0.0.0` when a public origin is present and
-   trusts only that HTTPS origin. Leave `PUBLIC_ORIGIN` unset for the default `onrender.com`
-   address. Leave the worker count at one. Select manual deploys if you want to decide when
-   pushes restart active games.
-6. Optionally set `MAX_CONNECTIONS=1` if the Free instance shows memory pressure or latency.
-   The default allows two connected game tabs.
-7. Confirm the plan says **Free** before creating the service. Wait for **Live** and open the
-   HTTPS address shown by Render; do not guess the URL.
+```text
+Tracker unavailable. libGLESv2.so.2: cannot open shared object file
+```
 
-## Public acceptance check
+Docker solves this by packaging the application together with the libraries it needs. The supplied `Dockerfile`:
 
-Check `/healthz`, the page, audio playback, browser camera permission and the WebSocket at
-`wss://YOUR-SERVICE.onrender.com/play` in browser developer tools. Play with hand, then head;
-check both directions, lost tracking and recovery, Stop Camera, Resume, New Game and End Game.
-Check ten catches raise the level, twenty consecutive catches add a life, misses reset the
-streak, and the final miss plays the game-over sound. Open two separate tabs and verify that
-their scores and JSON downloads do not cross. Finish a game, download the JSON, close the tab,
-and check that the disconnected session can no longer retrieve its results. Check from a
-second device if available. A physical webcam is necessary for tracking and calibration
-verification; Python tests alone do not establish it.
+- installs the graphics libraries the tracker asks for;
+- installs the pinned Python packages from `requirements.txt`;
+- downloads both tracking models during the build;
+- makes sure only one image-decoding library is used;
+- starts the server on the port that Render provides.
 
-## Storage, privacy and practical limits
+Render provides HTTPS, so the browser can use the camera and the live connection stays secure. No paid hardware or permanent disk storage is needed. Keep **no payment method** on the Render account: if limits are exceeded, the service pauses instead of charging you.
 
-Camera JPEG frames travel over HTTPS/WSS from the player's browser to the Render server for
-in-memory MediaPipe inference. They do not enter Gradio's image upload/output pipeline, and
-this app does not save images or video. The local preview and drawing are rendered in the
-browser. Numerical pandas records are saved as a private per-connection JSON file, exposed
-through that same socket only; the file and in-memory results vanish when the tab disconnects,
-the instance restarts, redeploys or sleeps. Download JSON **before closing the tab**. There
-are no accounts or durable results. Host and browser infrastructure can retain routine
-network metadata; this code does not log frame contents.
+> If you already created this service with the Python runtime, open **Settings** and change **Runtime** to **Docker**, then deploy again. The address stays the same.
 
-The Free instance has 512 MB RAM and 0.1 CPU. At most two browser sockets connect
-simultaneously (set `MAX_CONNECTIONS=1` if memory or latency requires it); inference could be
-too slow or exhaust memory. A slow reply backpressures the browser's frame sender and a long
-gap freezes movement. An idle detector closes after ten seconds without messages. If the
-server restarts, reconnect by refreshing; unfinished games are lost. The actual public build
-and physical play-through must confirm that the plan is viable.
+## 📝 Before you start
 
-Render sleeps the instance after 15 minutes without inbound HTTP or WebSocket messages and
-waking can take about a minute. The URL stays the same. Free workspaces have 750 instance
-hours per calendar month; exhausting them suspends free services until the next month. A
-Hobby workspace includes 5 GB of outbound bandwidth monthly, and build minutes are limited
-too. **Without a payment method**, exceeding outbound bandwidth suspends services for the
-month and exceeding build minutes disables new builds; with a payment method, overages may
-incur charges. The filesystem is ephemeral. Render can restart an instance.
+- The latest source is pushed to GitHub, including `Dockerfile`, `.dockerignore`, `ui/` and `assets/audio/`.
+- Generated folders and local notes are **not** in Git: `models/`, `results/`, `.venv/`, `PROJECT_PLAN.md`, caches and any old Windows executable files.
+- No camera images or video are in the repository.
+- You can sign in to [Render](https://dashboard.render.com/) with GitHub.
+- You have a webcam for the final check.
 
-## Updating, restarting and stopping
+## ⚙️ Create the web service
 
-After changing this activity, run
-`./.venv/Scripts/python.exe -m unittest discover -s tests -v` on Windows, review the exact
-staged paths, commit and push the chosen branch. A push triggers a new Docker image build if
-automatic deploy is on; otherwise select **Manual Deploy > Deploy latest commit** in the
-Render dashboard. A deployment interrupts ongoing sessions. Use the dashboard's **Restart
-service** for a restart without changing source. To stop public access, suspend or delete the
-Render web service from its Settings page (and remove any other service pointing at the
-repository). A public GitHub repository remains public independently.
+1. In Render, choose **New → Web Service** and connect `NilmerOsorio/python-journey`, branch `main`.
+2. Enter these settings exactly:
 
-## Why the alternatives were not selected
+   | Setting | Value |
+   |---|---|
+   | Root Directory | `03-mediapipe/03-opencv-webcam/02_superhero_catcher` |
+   | Runtime | **Docker** |
+   | Dockerfile Path | `Dockerfile` |
+   | Docker Context | `.` |
+   | Build Command | leave empty |
+   | Start Command | leave empty |
+   | Health Check Path | `/healthz` |
+   | Plan | **Free** |
+   | Auto Deploy | **Manual Deploy** is recommended |
 
-Hugging Face now requires a paid subscription to create a normal Gradio CPU Space. Some
-verified free accounts older than 30 days can host up to two ZeroGPU Spaces, but that GPU
-system allocates time-limited GPU calls with visitor quotas. This CPU-based continuous
-WebSocket tracking is not a GPU-decorated Gradio inference function and needs a substantial
-redesign. A normal `share=True` launches a tunnel for the Gradio app, not a verified tunnel
-for this separate FastAPI `/play` route. Gradio share links are temporary and its share
-certificate expired on 28 November 2026, so the local `--share` route is not suitable for a
-submission that must remain available days later. Neither alternative has been validated for
-the complete game.
+   **Root Directory** is the important one: it tells Render where this activity lives inside the larger repository. Use forward slashes.
+
+   **Health Check Path** is a simple address Render visits to check that the game is ready. `/healthz` answers with `{"status":"ok"}`.
+
+3. Leave the extra settings alone unless needed:
+
+   - Do not set `PUBLIC_ORIGIN`. Render supplies `RENDER_EXTERNAL_URL` and `PORT` automatically. The game uses them to accept only its own HTTPS address.
+   - Leave the worker count at one.
+   - The default allows two connected game tabs. If the free service becomes slow, add an environment variable `MAX_CONNECTIONS=1`.
+
+4. Confirm the plan says **Free**, then select **Create Web Service**.
+5. Wait for the status to become **Live**, and open the HTTPS address shown in the dashboard. Do not guess the address.
+
+The first build takes a few minutes because Render installs the dependencies and downloads the two models. If tracking still shows `Tracker unavailable`, check that **Runtime** is **Docker** and that the build finished successfully, then select **Manual Deploy → Deploy latest commit** again.
+
+## 🔍 Check the public game
+
+1. Open `https://YOUR-SERVICE.onrender.com/healthz`. You should see `{"status":"ok"}`.
+2. Open the address without `/healthz`. The page should load and ask for camera permission when you start.
+3. Select **New Game**. Move a hand left and right, then switch to **Head control** in the settings panel and try that too.
+4. Check **Stop Camera**, **Resume**, **New Game** and **End Game**.
+5. Confirm that 10 catches raise the level, 20 catches in a row add a life, and a miss resets the streak.
+6. Open two tabs and confirm their scores and downloads stay separate.
+7. Finish a game, download the JSON, then close the tab. The finished results should no longer be available from that closed session.
+8. Try from a second device if you have one.
+
+A real webcam is needed for this check. The automated tests can prove the rules work, but they cannot prove that camera tracking feels right in a browser.
+
+## 🔒 Privacy, limits and costs
+
+- Camera frames go to the server for tracking in memory. No images or video are saved, and the preview is drawn in the browser.
+- Results are numbers only. On the public site they are kept just for the open tab and removed when it disconnects, restarts, redeploys or sleeps. **Download the JSON before closing the tab.**
+- There are no accounts and no permanent results. Browser and host systems may still keep ordinary request metadata, but the game does not log frame contents.
+- The Free plan has a small amount of memory and processing power. Two tabs are allowed at once; a third is refused until one closes. If tracking becomes slow, set `MAX_CONNECTIONS=1`.
+- If the server restarts, refresh the page. An unfinished game cannot be recovered.
+- Render sleeps the service after about 15 minutes without traffic. Waking takes around a minute, and the address does not change.
+- Free workspaces have about 750 service hours per calendar month and a modest bandwidth allowance. Without a card, exceeding these limits pauses the service or new builds until the next month; with a card, extra use may be charged.
+- Files on Render are temporary. Do not treat the server as permanent storage.
+
+## 🔄 Updates, restarts and stopping
+
+After changing the project, run the tests locally first:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Then review what is staged, commit and push. If automatic deploy is on, the push starts a new build. Otherwise select **Manual Deploy → Deploy latest commit** in Render. A deployment interrupts active games.
+
+Use **Restart service** in the dashboard to restart without changing code. To stop public access, suspend or delete the web service from its Settings page. Deleting the service does not make the GitHub repository private.
+
+## Why other options were not chosen
+
+- Hugging Face now requires payment for a normal CPU Space. Its free GPU spaces are limited and do not suit continuous webcam tracking.
+- Gradio share links are temporary and need your own computer to stay on. Gradio's share certificate expired on 28 November 2026, so that route is not suitable for a link opened days later.
+- Render with Docker is the only option here that gives a stable HTTPS address without payment or a local process running.
+
+For a description of the game itself and how its parts work together, see [README.md](README.md).
