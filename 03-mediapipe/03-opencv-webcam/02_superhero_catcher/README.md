@@ -4,6 +4,14 @@ Superhero Catcher is a one-player browser game that uses an ordinary webcam as t
 
 The aim is to show how a responsive game can be built without special hardware, a downloaded app or an account. The player only needs a modern browser, a webcam and permission to use the camera. The tracking work happens on the server, so the browser stays relatively simple.
 
+## ▶️ Play the game
+
+[Open Superhero Catcher on Render](https://python-journey-r080.onrender.com)
+
+The free host sleeps after about 15 minutes without visitors. The next visit wakes it, which can take around a minute, so the first load may be slow or briefly show a timeout or a `502`/`503` error. Wait and refresh; the address does not change. While someone is playing, the live camera connection keeps the service awake.
+
+If it still does not load after about a minute, check that the Render service says **Live** and that `/healthz` answers `{"status":"ok"}`. Free workspaces also have monthly hour and bandwidth limits; if those are exceeded, the service pauses until the next month.
+
 ## 🎯 What the player experiences
 
 ![The Superhero Catcher game screen, with falling heroes above the yellow net and the scoreboard at the top](docs/game-screen.png)
